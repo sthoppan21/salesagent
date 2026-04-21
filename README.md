@@ -327,3 +327,46 @@ pytest tests/unit/test_mcp_tools.py::TestSalesQueryTool -v
 ```
 
 ---
+
+AWS:
+
+| Component            | Files                           | Description                                                         |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| **Terraform IaC**    | 18 `.tf` files across 7 modules | VPC, ECS/Fargate, RDS, ElastiCache, S3, Secrets Manager, CloudWatch |
+| **AWS CDK**          | 6 Python stacks                 | Type-safe alternative to Terraform — one `cdk deploy --all`         |
+| **CI/CD Pipelines**  | 2 GitHub Actions workflows      | Auto-test → build → push ECR → deploy ECS → smoke test              |
+| **Database Layer**   | `database.py`                   | Auto-detects SQLite (local) vs PostgreSQL (AWS RDS)                 |
+| **Observability**    | `observability.py`              | Prometheus + CloudWatch + X-Ray + cost tracking                     |
+| **Middleware**       | `aws_middleware.py`             | X-Ray tracing, structured JSON logs, Redis sessions                 |
+| **Deploy Script**    | `deploy.sh`                     | 7-step one-command deploy with smoke tests                          |
+| **Migration Script** | `migrate_to_rds.py`             | Export SQLite → CSV → import to RDS                                 |
+
+One-Command AWS Deployment
+Bash
+# Set credentials
+export OPENAI_API_KEY="sk-your-key"
+export AWS_REGION="us-east-1"
+
+# Deploy to dev (~15 min)
+./deployment/aws/scripts/deploy.sh dev
+
+# Deploy to prod
+./deployment/aws/scripts/deploy.sh prod
+AWS Architecture Highlights
+3-tier VPC — Public (ALB), Private (ECS), Isolated (RDS + Redis)
+ECS Fargate — Serverless containers with auto-scaling (CPU/Memory triggers)
+RDS PostgreSQL 15 — Multi-AZ in prod, auto-backup, Performance Insights
+ElastiCache Redis 7 — Session store with failover in prod
+Secrets Manager — All credentials auto-rotated, never in code
+CloudWatch — Pre-built dashboard, 6 alarms, SNS email alerts
+AWS X-Ray — Distributed tracing on every API request
+CI/CD — Push to main → auto-deploy to prod (with approval gate)
+
+Cost
+| Environment    | Monthly Estimate |
+| -------------- | ---------------- |
+| **Dev**        | \~$68/month      |
+| **Production** | \~$270/month     |
+
+Use FARGATE_SPOT for dev to cut compute costs by up to 70%.
+========================================
